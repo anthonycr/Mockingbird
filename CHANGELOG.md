@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.6.0 *(10 December 2026)*
+- Avoid adding the core dependency to `androidTestImplementation` when `androidTest` is disabled.
+- Removed deprecated multiplatform targets.
+- Updated Kotlin to 2.5.0
+
 ## 3.5.0 *(7 November 2026)*
 - Plugin now only adds the core dependency to a configuration if it exists.
 - Updated Kotlin to 2.4.21
