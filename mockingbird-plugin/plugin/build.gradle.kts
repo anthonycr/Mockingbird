@@ -24,6 +24,7 @@ kotlin {
 }
 
 dependencies {
+    compileOnly(libs.android.gradle)
     compileOnly(libs.kotlin.gradle)
     implementation(gradleApi())
 
