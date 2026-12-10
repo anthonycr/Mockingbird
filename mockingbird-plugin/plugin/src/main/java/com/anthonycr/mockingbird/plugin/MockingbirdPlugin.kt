@@ -1,5 +1,7 @@
 package com.anthonycr.mockingbird.plugin
 
+import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.variant.HasAndroidTest
 import com.anthonycr.plugins.mockingbird.plugin.BuildConfig
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
@@ -45,8 +47,11 @@ class MockingbirdPlugin : KotlinCompilerPluginSupportPlugin {
                 if (configurations.findByName("testImplementation") != null) {
                     dependencies.add("testImplementation", coreDependency)
                 }
-                if (configurations.findByName("androidTestImplementation") != null) {
-                    dependencies.add("androidTestImplementation", coreDependency)
+                extensions.findByType(AndroidComponentsExtension::class.java)?.onVariants {
+                    val androidTest = (it as? HasAndroidTest)?.androidTest
+                    if (androidTest != null) {
+                        dependencies.add("androidTestImplementation", coreDependency)
+                    }
                 }
             }
         }

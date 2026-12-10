@@ -7,6 +7,7 @@ jvm = "21"
 agp = "9.5.3"
 
 [libraries]
+android-gradle = { group = "com.android.tools.build", name = "gradle-api", version.ref = "agp" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 assertj = { group = "org.assertj", name = "assertj-core", version = "3.27.7" }
 ksp-api = { group = "com.google.devtools.ksp", name = "symbol-processing-api", version.ref = "ksp" }

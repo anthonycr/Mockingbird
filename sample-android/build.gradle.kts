@@ -40,6 +40,13 @@ android {
     }
 }
 
+androidComponents {
+    // Example where one configuration is disabled
+    beforeVariants(selector().withBuildType("release")) {
+        it.androidTestEnabled = false
+    }
+}
+
 kotlin {
     jvmToolchain(libs.versions.jvm.get().toInt())
 }
