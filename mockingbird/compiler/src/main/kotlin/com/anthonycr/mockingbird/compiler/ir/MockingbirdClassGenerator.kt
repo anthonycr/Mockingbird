@@ -11,6 +11,8 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrBuiltIns
+import org.jetbrains.kotlin.ir.UNDEFINED_OFFSET
+import org.jetbrains.kotlin.ir.builders.declarations.addConstructor
 import org.jetbrains.kotlin.ir.builders.declarations.addFunction
 import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.builders.declarations.buildFun
@@ -19,6 +21,7 @@ import org.jetbrains.kotlin.ir.builders.irBlockBody
 import org.jetbrains.kotlin.ir.builders.irCall
 import org.jetbrains.kotlin.ir.builders.irCallConstructor
 import org.jetbrains.kotlin.ir.builders.irConcat
+import org.jetbrains.kotlin.ir.builders.irDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.builders.irEqualsNull
 import org.jetbrains.kotlin.ir.builders.irGet
 import org.jetbrains.kotlin.ir.builders.irGetObject
@@ -40,6 +43,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.expressions.impl.IrFunctionExpressionImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrInstanceInitializerCallImpl
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
@@ -50,7 +54,6 @@ import org.jetbrains.kotlin.ir.types.defaultType
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.types.typeWithArguments
 import org.jetbrains.kotlin.ir.util.addChild
-import org.jetbrains.kotlin.ir.util.addSimpleDelegatingConstructor
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.copyParametersFrom
 import org.jetbrains.kotlin.ir.util.createThisReceiverParameter
@@ -293,12 +296,21 @@ class MockingbirdClassGenerator(
 
             // Look for super constructor or use default any constructor if we are implementing an interface
             val constructorOfAny = inheritedIrType.classOrFail.constructors.firstOrNull()?.owner
-                ?: irBuiltIns.anyClass.owner.constructors.first()
-            addSimpleDelegatingConstructor(
-                superConstructor = constructorOfAny,
-                irBuiltIns = irBuiltIns,
+                ?: irBuiltIns.anyClass.owner.primaryConstructor!!
+            addConstructor {
+                visibility = constructorOfAny.visibility
                 isPrimary = true
-            )
+            }.apply {
+                body = irBuiltIns.createIrBuilder(constructorOfAny.symbol).irBlockBody {
+                    +irDelegatingConstructorCall(constructorOfAny)
+                    +IrInstanceInitializerCallImpl(
+                        UNDEFINED_OFFSET,
+                        UNDEFINED_OFFSET,
+                        (parent as IrClass).symbol,
+                        returnType
+                    )
+                }
+            }
 
             val invocationsIrProperty = addPropertyFromDeclaration(
                 irBuiltIns = irBuiltIns,
@@ -371,7 +383,6 @@ class MockingbirdClassGenerator(
             }
         }
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun generateNonVerifiableFunctionBody(
         function: IrFunction
     ): IrBody = irBuiltIns.createIrBuilder(function.symbol).irBlockBody {
